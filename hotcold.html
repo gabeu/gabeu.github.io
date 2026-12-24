@@ -193,6 +193,10 @@ main {
   const status = document.getElementById("status");
   const startBtn = document.getElementById("start");
   let watchId = null;
+  let watchdog = 0, attempt = 0;
+  const BLOCKED_HELP = /iPhone|iPad/.test(navigator.userAgent)
+    ? "If location is blocked: Settings > Privacy & Security > Location Services, turn it on, then set your browser (Safari Websites for Safari) to While Using with Precise Location on."
+    : "If location is blocked, allow it for this site in your browser settings, then try again.";
 
   function setStatus(text, isError) {
     status.textContent = text;
@@ -222,27 +226,48 @@ main {
       return;
     }
     if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    clearTimeout(watchdog);
+    const mine = ++attempt;   // callbacks from an earlier try are ignored
+    let gotFix = false, denied = false;
+    startBtn.hidden = false;
     setStatus("Finding you…");
     word.textContent = "Finding you…";
+    distance.textContent = "";
+
+    const onFix = (pos) => {
+      if (mine !== attempt) return;
+      gotFix = true;
+      clearTimeout(watchdog);
+      startBtn.hidden = true;
+      show(milesBetween({ lat: pos.coords.latitude, lon: pos.coords.longitude }, TARGET), pos.coords.accuracy);
+    };
+    const fail = (text) => {
+      word.textContent = "No location";
+      distance.textContent = "";
+      startBtn.hidden = false;
+      startBtn.textContent = "Try again";
+      setStatus(text, true);
+    };
+    const onError = (err) => {
+      if (mine !== attempt) return;
+      if (err.code === err.PERMISSION_DENIED) {
+        denied = true;
+        clearTimeout(watchdog);
+        fail(BLOCKED_HELP);
+      }
+      // Anything else can be temporary: the watch keeps trying, and the watchdog reports if nothing arrives.
+    };
+
+    const geo = navigator.geolocation;
+    // Precise GPS, updating as you move.
+    watchId = geo.watchPosition(onFix, onError, { enableHighAccuracy: true, maximumAge: 5000, timeout: 60000 });
+    // A quick rough reading, used only until the first precise one arrives.
+    geo.getCurrentPosition((pos) => { if (!gotFix) onFix(pos); }, onError, { enableHighAccuracy: false, maximumAge: 60000, timeout: 20000 });
+    // iPhones sometimes never answer at all, so don't wait silently.
+    watchdog = setTimeout(() => {
+      if (mine === attempt && !gotFix && !denied) fail(`No reading yet. Step outside, then try again. ${BLOCKED_HELP}`);
+    }, 25000);
     keepAwake();
-    watchId = navigator.geolocation.watchPosition(
-      (pos) => {
-        startBtn.hidden = true;
-        show(milesBetween({ lat: pos.coords.latitude, lon: pos.coords.longitude }, TARGET), pos.coords.accuracy);
-      },
-      (err) => {
-        startBtn.hidden = false;
-        startBtn.textContent = "Try again";
-        if (err.code === err.PERMISSION_DENIED) {
-          setStatus("Location access is blocked. Allow it for this site in your browser settings, then try again.", true);
-        } else if (err.code === err.TIMEOUT) {
-          setStatus("Couldn't get a GPS fix. Step outside or wait a moment, then try again.", true);
-        } else {
-          setStatus("Your location isn't available right now. Try again.", true);
-        }
-      },
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
-    );
   }
 
   startBtn.addEventListener("click", start);
