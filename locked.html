@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Medal lock</title>
+<style>
+/* Layout: one centred brass padlock, three wheel slots in its face, a full-width Unlock button below. */
+:root {
+  color-scheme: light;
+  --bg: #eceef0;
+  --ink: #1c1f23;
+  --muted: #5b626b;
+  --btn: #23282e;
+  --btn-ink: #f3f1ec;
+  --error: #b3261e;
+  --font-display: "Avenir Next Condensed", "Roboto Condensed", sans-serif-condensed, "Arial Narrow", system-ui, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* The lock is a physical object: same metal in both themes. */
+  --brass-hi: #ecca6c;
+  --brass: #c99b30;
+  --brass-lo: #94701f;
+  --brass-ink: #5c4412;
+  --steel: #b4bac1;
+  --face-ink: #2a2417;
+  --row: 52px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #131518;
+    --ink: #eceef0;
+    --muted: #9aa1a9;
+    --btn: #e2bd59;
+    --btn-ink: #1e1909;
+    --error: #ff8f86;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { min-height: 100%; height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  -webkit-tap-highlight-color: transparent;
+}
+main {
+  width: min(100%, 340px);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* ---------- Lock ---------- */
+.lock { user-select: none; -webkit-user-select: none; }
+.shackle {
+  width: 58%;
+  height: 104px;
+  margin: 0 auto -44px;
+  border: 20px solid var(--steel);
+  border-bottom: 0;
+  border-radius: 90px 90px 0 0;
+  box-shadow: inset 0 4px 0 rgba(255,255,255,.45), 0 -1px 0 rgba(0,0,0,.12);
+  transition: transform .45s cubic-bezier(.2,.9,.25,1.2);
+}
+.lock.open .shackle { transform: translateY(-24px); }
+.body {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(160deg, var(--brass-hi), var(--brass) 55%, var(--brass-lo));
+  border-radius: 28px;
+  padding: 14px 16px 14px;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,.55),
+    inset 0 -3px 0 rgba(0,0,0,.2),
+    0 22px 34px -16px rgba(0,0,0,.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wheels {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr 1fr;
+  gap: 10px;
+}
+.wheel { display: flex; flex-direction: column; border-radius: 12px; }
+.wheel:focus-visible { outline: 3px solid var(--face-ink); outline-offset: 3px; }
+.nudge {
+  height: 38px;
+  border: 0;
+  background: transparent;
+  color: var(--brass-ink);
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.nudge:active { background: rgba(0,0,0,.08); }
+.nudge:focus-visible { outline: 2px solid var(--face-ink); outline-offset: -2px; }
+.nudge svg { width: 22px; height: 22px; }
+.track {
+  position: relative;
+  height: calc(var(--row) * 3);
+  overflow: hidden;
+  border-radius: 10px;
+  background: linear-gradient(to bottom, #6f6857 0%, #e6dfcf 24%, #fbf8f0 50%, #e6dfcf 76%, #6f6857 100%);
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.28), inset 0 6px 10px -6px rgba(0,0,0,.5), inset 0 -6px 10px -6px rgba(0,0,0,.5);
+  touch-action: none;
+  cursor: grab;
+}
+.track::after {
+  content: "";
+  position: absolute;
+  inset: var(--row) 0 auto;
+  height: var(--row);
+  border-block: 1px solid rgba(60,45,15,.28);
+  pointer-events: none;
+}
+.strip {
+  position: absolute;
+  left: 0; right: 0;
+  top: calc(var(--row) * -1);
+  transition: transform .18s cubic-bezier(.2,.8,.3,1);
+}
+.item {
+  height: var(--row);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 32px;
+  color: var(--face-ink);
+  opacity: .42;
+  transform: scaleY(.82);
+}
+.item.cur { opacity: 1; transform: none; }
+.medals .item { font-size: 22px; letter-spacing: .06em; text-transform: uppercase; }
+.dot {
+  width: 11px; height: 11px;
+  border-radius: 50%;
+  flex: none;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.3), inset 0 2px 2px rgba(255,255,255,.5);
+}
+.dot.gold { background: #d6a412; }
+.dot.silver { background: #a7afb8; }
+.dot.bronze { background: #ad6b2c; }
+
+/* ---------- Controls ---------- */
+#unlock {
+  height: 54px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--btn);
+  color: var(--btn-ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#unlock:active { transform: translateY(1px); }
+#unlock:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+#unlock { position: relative; overflow: hidden; font-variant-numeric: tabular-nums; }
+#unlock:disabled { opacity: .75; cursor: default; }
+#unlock .label { position: relative; }
+#unlock .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: currentColor;
+  opacity: .16;
+}
+#status {
+  margin: 0;
+  min-height: 1.4em;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+#status.error { color: var(--error); font-weight: 600; }
+
+.shake { animation: shake .45s cubic-bezier(.36,.07,.19,.97); }
+@keyframes shake {
+  10%, 90% { transform: translateX(-3px); }
+  20%, 80% { transform: translateX(6px); }
+  30%, 50%, 70% { transform: translateX(-10px); }
+  40%, 60% { transform: translateX(10px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shake { animation: none; }
+  .shackle, .strip { transition: none; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="lock" id="lock">
+    <div class="shackle" aria-hidden="true"></div>
+    <div class="body">
+      <div class="wheels" id="wheels"></div>
+    </div>
+  </div>
+  <button id="unlock" type="button"><span class="fill" id="unlock-fill"></span><span class="label" id="unlock-label">Unlock</span></button>
+  <p id="status" aria-live="polite"></p>
+</main>
+
+<script>
+(() => {
+  const WHEELS = [
+    { label: "Medal", values: ["Gold", "Silver", "Bronze"], medals: true },
+    { label: "First number", values: ["1", "2", "3", "4", "5", "6"] },
+    { label: "Second number", values: ["1", "2", "3", "4", "5", "6"] },
+  ];
+  const ANSWER = ["Bronze", "2", "3"];
+  const NEXT_PAGE = "unlocked.html";
+
+  const ROW = 52;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const chevron = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+
+  const lock = document.getElementById("lock");
+  const status = document.getElementById("status");
+  const unlockBtn = document.getElementById("unlock");
+  const host = document.getElementById("wheels");
+  let opened = false;
+
+  const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+  function setStatus(text, isError) {
+    status.textContent = text;
+    status.classList.toggle("error", !!isError);
+  }
+
+  const wheels = WHEELS.map((cfg, k) => {
+    const el = document.createElement("div");
+    el.className = "wheel" + (cfg.medals ? " medals" : "");
+    el.id = "wheel-" + k;
+    el.tabIndex = 0;
+    el.setAttribute("role", "spinbutton");
+    el.setAttribute("aria-label", cfg.label);
+    el.innerHTML =
+      `<button class="nudge" id="wheel-${k}-up" type="button" tabindex="-1" aria-label="${cfg.label}: previous">${chevron("M6 15l6-6 6 6")}</button>` +
+      `<div class="track"><div class="strip"></div></div>` +
+      `<button class="nudge" id="wheel-${k}-down" type="button" tabindex="-1" aria-label="${cfg.label}: next">${chevron("M6 9l6 6 6-6")}</button>`;
+    host.appendChild(el);
+    const w = { cfg, el, cur: 0, track: el.querySelector(".track"), strip: el.querySelector(".strip") };
+    const [up, down] = el.querySelectorAll(".nudge");
+    up.addEventListener("click", () => step(w, -1));
+    down.addEventListener("click", () => step(w, 1));
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp") { e.preventDefault(); step(w, -1); }
+      if (e.key === "ArrowDown") { e.preventDefault(); step(w, 1); }
+    });
+    attachDrag(w);
+    render(w, 0);
+    return w;
+  });
+
+  function itemHTML(w, v) {
+    return w.cfg.medals ? `<span class="dot ${v.toLowerCase()}"></span>${v}` : v;
+  }
+
+  function render(w, fromOffset) {
+    const vals = w.cfg.values, n = vals.length;
+    let html = "";
+    for (let o = -2; o <= 2; o++) {
+      const v = vals[((w.cur + o) % n + n) % n];
+      html += `<div class="item${o === 0 ? " cur" : ""}">${itemHTML(w, v)}</div>`;
+    }
+    w.strip.innerHTML = html;
+    w.el.setAttribute("aria-valuetext", vals[w.cur]);
+    if (fromOffset && !reduceMotion) {
+      w.strip.style.transition = "none";
+      w.strip.style.transform = `translateY(${fromOffset}px)`;
+      void w.strip.offsetHeight;
+      w.strip.style.transition = "";
+    }
+    w.strip.style.transform = "translateY(0)";
+  }
+
+  function step(w, d, animate = true) {
+    if (opened) return;
+    const n = w.cfg.values.length;
+    w.cur = ((w.cur + d) % n + n) % n;
+    render(w, animate ? d * ROW : 0);
+    buzz(6);
+    if (status.classList.contains("error")) setStatus("");
+  }
+
+  function attachDrag(w) {
+    let startY = 0, dragging = false, moved = false;
+    w.track.addEventListener("pointerdown", (e) => {
+      if (opened) return;
+      dragging = true; moved = false; startY = e.clientY;
+      w.track.setPointerCapture(e.pointerId);
+    });
+    w.track.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      let dy = e.clientY - startY;
+      if (Math.abs(dy) > 6) moved = true;
+      if (!moved) return;
+      while (dy < -ROW / 2) { step(w, 1, false); startY -= ROW; dy += ROW; }
+      while (dy > ROW / 2) { step(w, -1, false); startY += ROW; dy -= ROW; }
+      w.strip.style.transition = "none";
+      w.strip.style.transform = `translateY(${dy}px)`;
+    });
+    const end = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      if (!moved && e.type === "pointerup") {
+        const rel = e.clientY - w.track.getBoundingClientRect().top;
+        if (rel < ROW) step(w, -1);
+        else if (rel > ROW * 2) step(w, 1);
+        return;
+      }
+      w.strip.style.transition = "";
+      w.strip.style.transform = "translateY(0)";
+    };
+    w.track.addEventListener("pointerup", end);
+    w.track.addEventListener("pointercancel", end);
+    let lastWheel = 0;
+    w.track.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const now = Date.now();
+      if (now - lastWheel < 110 || Math.abs(e.deltaY) < 4) return;
+      lastWheel = now;
+      step(w, e.deltaY > 0 ? 1 : -1);
+    }, { passive: false });
+  }
+
+  // Cooldown between tries. Saved in the browser so reloading the page doesn't skip it.
+  const COOLDOWN_MS = 10000;
+  const COOLDOWN_KEY = "medal-lock-cooldown-until";
+  const btnLabel = document.getElementById("unlock-label");
+  const btnFill = document.getElementById("unlock-fill");
+  let cooldownUntil = 0;
+  try { cooldownUntil = Math.min(Number(localStorage.getItem(COOLDOWN_KEY)) || 0, Date.now() + COOLDOWN_MS); } catch (e) {}
+
+  function tickCooldown() {
+    const left = cooldownUntil - Date.now();
+    if (left <= 0) {
+      unlockBtn.disabled = false;
+      btnLabel.textContent = "Unlock";
+      btnFill.style.width = "0";
+      return;
+    }
+    unlockBtn.disabled = true;
+    btnLabel.textContent = `Wait ${Math.ceil(left / 1000)}s`;
+    btnFill.style.width = (left / COOLDOWN_MS) * 100 + "%";
+    setTimeout(tickCooldown, 100);
+  }
+  function startCooldown() {
+    cooldownUntil = Date.now() + COOLDOWN_MS;
+    try { localStorage.setItem(COOLDOWN_KEY, String(cooldownUntil)); } catch (e) {}
+    tickCooldown();
+  }
+  tickCooldown();
+
+  unlockBtn.addEventListener("click", () => {
+    if (opened || Date.now() < cooldownUntil) return;
+    const combo = wheels.map((w) => w.cfg.values[w.cur]);
+    if (combo.every((v, i) => v === ANSWER[i])) {
+      opened = true;
+      lock.classList.add("open");
+      unlockBtn.disabled = true;
+      setStatus("Unlocked");
+      buzz([20, 60, 40]);
+      setTimeout(() => { location.href = NEXT_PAGE; }, reduceMotion ? 250 : 800);
+    } else {
+      lock.classList.remove("shake");
+      void lock.offsetWidth;
+      lock.classList.add("shake");
+      setStatus("That's not the combination.", true);
+      buzz([40, 50, 40]);
+      startCooldown();
+    }
+  });
+  lock.addEventListener("animationend", () => lock.classList.remove("shake"));
+})();
+</script>
+</body>
+</html>

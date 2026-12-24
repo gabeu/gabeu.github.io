@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unlocked</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #eceef0;
+  --ink: #1c1f23;
+  --muted: #5b626b;
+  --brass: #a77d1c;
+  --font-display: "Avenir Next Condensed", "Roboto Condensed", sans-serif-condensed, "Arial Narrow", system-ui, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #131518;
+    --ink: #eceef0;
+    --muted: #9aa1a9;
+    --brass: #e2bd59;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(16px, env(safe-area-inset-left, 0px));
+}
+main {
+  width: min(100%, 34rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.eyebrow {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+h1 {
+  margin: 0;
+  font-size: clamp(28px, 8vw, 40px);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Unlocked</p>
+  <h1>Is it hot or is it cold?<br>Look behind where you'd be told</h1>
+</main>
+</body>
+</html>
