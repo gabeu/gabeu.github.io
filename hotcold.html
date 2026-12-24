@@ -140,22 +140,22 @@ main {
 (() => {
   const TARGET = { lat: 28.086509, lon: -80.574120 };
 
-  // Upper distance (miles) for each word. Anything 0.33 mi or more is "Freezing".
+  // Upper distance (feet) for each word. Anything 450 ft or more is "Freezing".
   const BANDS = [
-    [0.015, "Burning up!"],  // under ~80 ft
-    [0.03, "Very hot"],
-    [0.045, "Hot"],
-    [0.06, "Warmer"],
-    [0.08, "Warm"],
-    [0.1, "Lukewarm"],
-    [0.21, "Cool"],  // starts at 0.1 mi
-    [0.27, "Chilly"],
-    [0.33, "Cold"],
+    [40, "Burning up!"],
+    [80, "Very hot"],
+    [120, "Hot"],
+    [160, "Warmer"],
+    [200, "Warm"],
+    [250, "Lukewarm"],
+    [300, "Cool"],
+    [350, "Chilly"],
+    [450, "Cold"],
     [Infinity, "Freezing"],
   ];
 
-  // Colour: red at the spot, blue at 0.3 mi, black at 0.6 mi and beyond.
-  const BLUE_AT = 0.3, BLACK_AT = 0.6;
+  // Colour: red at the spot, blue at 400 ft, black at 800 ft and beyond.
+  const BLUE_AT = 400 / 5280, BLACK_AT = 800 / 5280;  // miles
   const RED = [0.87, 0.1, 0.1], BLUE = [0.1, 0.25, 0.87], BLACK = [0, 0, 0];
   const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   function colorFor(mi) {
@@ -207,7 +207,7 @@ main {
     const rgb = colorFor(mi);
     square.style.backgroundColor = `rgb(${rgb.map((v) => Math.round(v * 255)).join(", ")})`;
     square.style.color = inkFor(rgb);
-    word.textContent = BANDS.find(([max]) => mi < max)[1];
+    word.textContent = BANDS.find(([max]) => mi * 5280 < max)[1];
     distance.textContent = formatDistance(mi);
     setStatus(accuracyM != null ? `GPS accurate to about ${Math.round(accuracyM * 3.281)} ft` : "");
   }
