@@ -110,6 +110,16 @@ main {
   touch-action: manipulation;
 }
 #start:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+/* Phones (either orientation): the colour panel fills all the space above the status line and button. */
+@media (max-width: 600px), (max-height: 500px) {
+  body { height: 100vh; height: 100dvh; align-items: stretch; }
+  main { width: 100%; gap: 12px; }
+  #square { width: 100%; aspect-ratio: auto; flex: 1; min-height: 0; padding: 12px; }
+  #word { font-size: min(15vw, 26vh); }
+  #distance { font-size: clamp(22px, min(8vw, 10vh), 40px); }
+  #status { font-size: 16px; }
+  #start { max-width: none; height: 60px; flex: none; }
+}
 @media (prefers-reduced-motion: reduce) { #square { transition: none; } }
 </style>
 </head>
