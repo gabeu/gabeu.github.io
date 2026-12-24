@@ -138,17 +138,17 @@ main {
 
 <script>
 (() => {
-  const TARGET = { lat: 28.087824, lon: -80.568964 };
+  const TARGET = { lat: 28.086509, lon: -80.574120 };
 
   // Upper distance (miles) for each word. Anything 0.33 mi or more is "Freezing".
   const BANDS = [
     [0.015, "Burning up!"],  // under ~80 ft
     [0.03, "Very hot"],
-    [0.05, "Hot"],
-    [0.08, "Warmer"],
-    [0.12, "Warm"],
-    [0.16, "Lukewarm"],
-    [0.21, "Cool"],
+    [0.045, "Hot"],
+    [0.06, "Warmer"],
+    [0.08, "Warm"],
+    [0.1, "Lukewarm"],
+    [0.21, "Cool"],  // starts at 0.1 mi
     [0.27, "Chilly"],
     [0.33, "Cold"],
     [Infinity, "Freezing"],
